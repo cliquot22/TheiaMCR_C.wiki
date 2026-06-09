@@ -228,22 +228,49 @@ Functions that return an integer status use the following error codes:
 | `ERR_MOVE_TIMEOUT` | `-32` | No response before timeout |
 | `ERR_NOT_SUPPORTED` | `-73` | Function not supported for this motor type |
 
-Import and check error codes directly:
+Check error codes directly:
 
-```python
-import TheiaMCR.errList as err
+```cpp
+#include "TheiaMCR.h"
+#include <iostream>
 
-result = MCR.focus.moveAbs(1000)
-if result != err.ERR_OK:
-    print(f'Move failed: {err.decipher(result)}')
+int main() {
+    auto MCR = new TheiaMCR::MCRControl("COM4", true, false, false);
+    MCR->focusInit(8390, 7959);
+    
+    int result = MCR->focus.moveAbs(1000);
+    if (result != 0) {  // 0 = ERR_OK
+        std::cerr << "Move failed: " << result << std::endl;
+    }
+    
+    MCR->close();
+    delete MCR;
+    return 0;
+}
 ```
 
 ---
 
 ## Logging
 
-TheiaMCR writes log messages through Python's standard `logging` module. Log files are saved to the user's local application data directory by default.  For example on Windows: C:\Users\<USER>\AppData\Local\TheiaMCR\log
+TheiaMCR uses [spdlog](https://github.com/gabime/spdlog) for logging. Log files are saved to the user's local application data directory by default. For example on Windows: C:\Users\<USER>\AppData\Local\TheiaMCR\log
 
-- Set `moduleDebugLevel=True` in `MCRControl()` to enable DEBUG-level console output.
-- Set `communicationDebugLevel=True` to print all serial port traffic (not recommended in production).
-- Set `logFiles=False` to suppress log file creation.
+Control logging behavior when creating the MCRControl instance:
+
+```cpp
+// Enable debug-level console output
+auto MCR = new TheiaMCR::MCRControl("COM4", true, false, false);
+
+// Show all serial port traffic (not recommended in production)
+auto MCR = new TheiaMCR::MCRControl("COM4", false, true, false);
+
+// Disable log file creation
+auto MCR = new TheiaMCR::MCRControl("COM4", false, false, false);
+```
+
+Set the library-wide log level:
+
+```cpp
+// Log levels: 0=off, 1=error, 2=warn, 3=info, 4=debug, 5=trace
+TheiaMCR::MCRControl::setLogLevel(3);  // 3 = info
+```
